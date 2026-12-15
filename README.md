@@ -10,7 +10,7 @@ Izometryczne RPG akcji w realiach pogranicza polsko-krzyżackiego około 1408–
 2. W Godot wybierz **Importuj** i wskaż plik `project.godot` z tego folderu.
 3. Naciśnij **F5**.
 
-Sterowanie: lewy przycisk myszy (można przytrzymać) albo WASD to ruch, kółko myszy to przybliżenie.
+Sterowanie: lewy przycisk myszy (można przytrzymać) albo WASD to ruch, Shift to bieg, prawy przycisk to pchnięcie sulicą, kółko myszy to przybliżenie.
 
 ## Co jest w środku
 
@@ -32,6 +32,15 @@ Sterowanie: lewy przycisk myszy (można przytrzymać) albo WASD to ruch, kółko
 
 Mroczny realizm z nutą malowanej ilustracji: zdjęciowe tekstury i modele CC0 (Poly Haven, lista w `assets/CREDITS.md`), budynki składane w kodzie według prawdziwej konstrukcji (chałupa zrębowa kryta strzechą, kurna, bez komina), światło PBR z cieniami kontaktowymi i mgłą, a na wierzchu filtr malarski i delikatny kontur tuszem.
 
-Postać gracza to na razie manekin. Docelowo potrzebny jest model człowieka ze szkieletem i animacjami.
+## Postać
+
+![Postać i animacje](docs/postac-animacje.png)
+
+Zbrojny z ok. 1410 roku: lniana przeszywanica, wełniane nogawice, skórzane trzewiki, kapalin i sulica. Ciało pochodzi z otwartej bazy MakeHuman (CC0), szkielet ma 53 kości, animacje to stanie, chód, bieg i pchnięcie sulicą. Model buduje skrypt:
+
+```
+pip install bpy
+python tools/build_character.py tools/mh_data assets/characters/zbrojny.glb
+```
 
 Zrzut ekranu do testów: `godot --path . -- --screenshot=zrzut.png`.

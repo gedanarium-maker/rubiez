@@ -35,6 +35,9 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	cam.set_script(CameraScript)
 	cam.target = player
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--zoom="):
+			cam.zoom = float(arg.get_slice("=", 1))
 	add_child(cam)
 	player.camera = cam
 	_add_post(cam)
@@ -568,63 +571,11 @@ func _build_player(at: Vector3) -> CharacterBody3D:
 	shape.shape = cap
 	shape.position = Vector3(0, 0.9, 0)
 	p.add_child(shape)
+	# zbrojny z sulicą: model człowieka z animacjami (baza MakeHuman, CC0)
 	var model := Node3D.new()
 	model.name = "Model"
+	model.set_script(preload("res://scripts/character.gd"))
 	p.add_child(model)
-	# Tymczasowy manekin w proporcjach człowieka: przeszywanica, nogawice, kapalin, sulica.
-	var cloth := StandardMaterial3D.new()
-	cloth.albedo_color = Color("5a6272")
-	cloth.roughness = 0.95
-	var hose := StandardMaterial3D.new()
-	hose.albedo_color = Color("4a3a2c")
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color("b38a6c")
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color("8d8f92")
-	iron.metallic = 0.85
-	iron.roughness = 0.45
-	var wood := pbr("medieval_wood", 3.0)
-	for x in [-0.11, 0.11]:
-		var leg := CapsuleMesh.new()
-		leg.radius = 0.08
-		leg.height = 0.92
-		part(leg, hose, Vector3(x, 0.46, 0), Vector3.ZERO, model)
-	var torso := CylinderMesh.new()
-	torso.top_radius = 0.2
-	torso.bottom_radius = 0.27
-	torso.height = 0.78
-	part(torso, cloth, Vector3(0, 1.22, 0), Vector3.ZERO, model)
-	for x in [-0.26, 0.26]:
-		var arm := CapsuleMesh.new()
-		arm.radius = 0.065
-		arm.height = 0.66
-		part(arm, cloth, Vector3(x, 1.25, 0.02), Vector3(0, 0, sign(x) * 8.0), model)
-	var head := SphereMesh.new()
-	head.radius = 0.12
-	head.height = 0.26
-	part(head, skin, Vector3(0, 1.75, 0), Vector3.ZERO, model)
-	var brim := CylinderMesh.new()
-	brim.top_radius = 0.3
-	brim.bottom_radius = 0.33
-	brim.height = 0.025
-	brim.radial_segments = 24
-	part(brim, iron, Vector3(0, 1.82, 0), Vector3.ZERO, model)
-	var dome := SphereMesh.new()
-	dome.radius = 0.15
-	dome.height = 0.3
-	dome.is_hemisphere = true
-	part(dome, iron, Vector3(0, 1.83, 0), Vector3.ZERO, model)
-	var shaft := CylinderMesh.new()
-	shaft.top_radius = 0.018
-	shaft.bottom_radius = 0.02
-	shaft.height = 2.3
-	part(shaft, wood, Vector3(0.33, 1.15, 0.08), Vector3.ZERO, model)
-	var tip := CylinderMesh.new()
-	tip.top_radius = 0.0
-	tip.bottom_radius = 0.035
-	tip.height = 0.32
-	tip.radial_segments = 4
-	part(tip, iron, Vector3(0.33, 2.45, 0.08), Vector3.ZERO, model)
 	add_child(p)
 	return p
 

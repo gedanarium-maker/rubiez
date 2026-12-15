@@ -1,7 +1,9 @@
 extends CharacterBody3D
-## Postać gracza: ruch kliknięciem (lewy przycisk, można przytrzymać) albo klawiszami WASD.
+## Postać gracza: ruch kliknięciem (lewy przycisk, można przytrzymać) albo WASD,
+## Shift to bieg, prawy przycisk to pchnięcie sulicą.
 
-@export var speed := 4.2
+@export var walk_speed := 1.7
+@export var run_speed := 4.5
 @export var turn_speed := 12.0
 
 var camera: Camera3D
@@ -12,8 +14,16 @@ func _ready() -> void:
 	_target = global_position
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		_has_target = false
+		(get_node("Model") as Node).call("attack")
+
+
 func _physics_process(delta: float) -> void:
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	var model := get_node("Model") as Node3D
+	var attacking: bool = model.get("_attacking")
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not attacking:
 		_aim_at_mouse()
 
 	var dir := _keyboard_direction()
@@ -28,12 +38,17 @@ func _physics_process(delta: float) -> void:
 			dir = to.normalized()
 
 	var fall := velocity.y - 9.8 * delta if not is_on_floor() else -0.5
+	if attacking:
+		dir = Vector3.ZERO
+	# bieg z wciśniętym Shiftem albo przy dalekim celu kliknięcia
+	var far := _has_target and global_position.distance_to(_target) > 6.0
+	var speed := run_speed if (Input.is_key_pressed(KEY_SHIFT) or far) else walk_speed
 	velocity = dir * speed
 	velocity.y = fall
 	move_and_slide()
+	model.call("set_motion", Vector2(velocity.x, velocity.z).length())
 
 	if dir != Vector3.ZERO:
-		var model := get_node("Model") as Node3D
 		var wanted := atan2(dir.x, dir.z)
 		model.rotation.y = lerp_angle(model.rotation.y, wanted, clamp(delta * turn_speed, 0.0, 1.0))
 
