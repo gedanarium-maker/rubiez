@@ -34,11 +34,11 @@ func _ready() -> void:
 	_build_terrain()
 	village.build()
 	# ognisko na nawsiu, przy którym zaczyna gracz
-	var fire_at := Vector3(5.5, 0, 22.0)
+	var fire_at := Vector3(4.5, 0, 25.5)
 	prop("stone_fire_pit", 0, fire_at, 20.0, 0.75)
 	_add_fire(Vector3(fire_at.x, height_at(fire_at.x, fire_at.z) + 0.15, fire_at.z))
 	solid(Vector3(1.0, 0.5, 1.0), Vector3(fire_at.x, height_at(fire_at.x, fire_at.z) + 0.25, fire_at.z))
-	var start := Vector3(3.5, 0, 23.0)
+	var start := Vector3(2.0, 0, 26.5)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--spawn="):
 			var xz := arg.get_slice("=", 1).split(",")
@@ -56,7 +56,7 @@ func _ready() -> void:
 	# najemnicy zakonu w okolicy wsi
 	var foes := []
 	# rekwizycja: dwaj najemnicy przy spalonej zagrodzie
-	var spots := [Vector3(15.5, 0, -15.0), Vector3(17.0, 0, -11.5)]
+	var spots := [Vector3(16.5, 0, -19.0), Vector3(18.5, 0, -15.5)]
 	if "--demo" in OS.get_cmdline_user_args():
 		spots = [start + Vector3(1.6, 0, -1.6), start + Vector3(-3.0, 0, -2.5)]
 	for i in spots.size():

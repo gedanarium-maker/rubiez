@@ -7,13 +7,13 @@ extends RefCounted
 ##
 ## Układ: x na wschód, z na południe. Kamera patrzy z południowego wschodu.
 
-const OVAL_A := 12.0  # półoś nawsia w kierunku x
-const OVAL_B := 26.0  # półoś w kierunku z
+const OVAL_A := 16.0  # półoś nawsia w kierunku x
+const OVAL_B := 30.0  # półoś w kierunku z
 const POND := Vector2(0.0, -8.0)
 const POND_R := Vector2(5.5, 7.0)
 const WATER_Y := -0.45
-const FIELD_X := 40.0  # od tej odległości od osi zaczynają się pola
-const FOREST_R := 66.0
+const FIELD_X := 42.0  # od tej odległości od osi zaczynają się pola
+const FOREST_R := 70.0
 
 var m: Node3D  # main.gd: pomocnicze funkcje part(), box(), prop(), solid() ...
 var rng := RandomNumberGenerator.new()
@@ -26,8 +26,8 @@ var strips: Array = []  # [Rect2, typ] pasy pól: 0 zaorane, 0.5 ściernisko, 1 
 
 # zagrody: [pozycja chałupy, strona (+1 wschód, -1 zachód), rodzaj]
 var farms := [
-	[Vector2(20, -20), 1, "spalona"], [Vector2(22, -7), 1, ""], [Vector2(22, 7), 1, ""], [Vector2(20, 20), 1, ""],
-	[Vector2(-20, -20), -1, ""], [Vector2(-22, -7), -1, ""], [Vector2(-22, 7), -1, "soltys"], [Vector2(-20, 20), -1, ""],
+	[Vector2(22, -24), 1, "spalona"], [Vector2(25, -8), 1, ""], [Vector2(25, 8), 1, ""], [Vector2(22, 24), 1, ""],
+	[Vector2(-22, -24), -1, ""], [Vector2(-25, -8), -1, ""], [Vector2(-25, 8), -1, "soltys"], [Vector2(-22, 24), -1, ""],
 ]
 
 
@@ -45,27 +45,27 @@ func _plan() -> void:
 		var a := i / 48.0 * TAU
 		oval.append(Vector2(cos(a) * (OVAL_A + 1.2), sin(a) * (OVAL_B + 1.2)))
 	roads.append([oval, 2.2])
-	roads.append([[Vector2(0, -27), Vector2(-3, -45), Vector2(-7, -60), Vector2(-6, -80)], 2.0])  # na Żarnowiec
-	roads.append([[Vector2(0, 27), Vector2(4, 40), Vector2(3, 58), Vector2(6, 80)], 2.0])  # na Gdańsk
-	roads.append([[Vector2(-13, 0), Vector2(-28, 1), Vector2(-40, 0.5), Vector2(-70, 2)], 1.3])  # miedza w pola
-	roads.append([[Vector2(13, 0), Vector2(28, -0.5), Vector2(40, 0), Vector2(70, -3)], 1.3])
+	roads.append([[Vector2(0, -31), Vector2(-3, -48), Vector2(-7, -62), Vector2(-6, -80)], 2.0])  # na Żarnowiec
+	roads.append([[Vector2(0, 31), Vector2(4, 44), Vector2(3, 60), Vector2(6, 80)], 2.0])  # na Gdańsk
+	roads.append([[Vector2(-17, 0), Vector2(-30, 1), Vector2(-42, 0.5), Vector2(-72, 2)], 1.3])  # miedza w pola
+	roads.append([[Vector2(17, 0), Vector2(30, -0.5), Vector2(42, 0), Vector2(72, -3)], 1.3])
 	for f in farms:
 		var p: Vector2 = f[0]
 		var s: int = f[1]
 		yards.append([p + Vector2(s * 5.5, 0), 4.5])
 		gardens.append(Rect2(p.x + s * 9.0 - (6.0 if s < 0 else 0.0), p.y + 2.5, 6.0, 3.5))
-	yards.append([Vector2(9, 34), 5.0])  # przed karczmą
-	yards.append([Vector2(-9, -35), 4.0])  # przed kuźnią
-	scorched.append([Vector2(20, -20), 5.5])
+	yards.append([Vector2(4, 40), 5.0])  # przed karczmą
+	yards.append([Vector2(-6, -40), 4.0])  # przed kuźnią
+	scorched.append([Vector2(22, -24), 5.5])
 	# pasy pól po obu stronach wsi, każdy ok. 6 m szerokości i kilkadziesiąt długości
 	var types := [0.0, 0.5, 0.5, 1.0, 0.0, 0.5, 1.0, 0.0, 0.5, 0.0, 1.0, 0.5]
 	var k := 0
 	for side in [-1, 1]:
-		var z := -36.0
-		while z < 36.0:
+		var z := -40.0
+		while z < 40.0:
 			var wdt := rng.randf_range(5.0, 7.5)
-			var x0 := FIELD_X if side > 0 else -FIELD_X - 26.0
-			strips.append([Rect2(x0, z, 26.0, wdt - 0.6), types[k % types.size()]])
+			var x0 := FIELD_X if side > 0 else -FIELD_X - 24.0
+			strips.append([Rect2(x0, z, 24.0, wdt - 0.6), types[k % types.size()]])
 			k += 1
 			z += wdt
 
@@ -155,13 +155,13 @@ func in_pond(p: Vector2, margin := 0.0) -> bool:
 
 func build() -> void:
 	_build_pond()
-	_build_church(Vector2(0, 13))
+	_build_church(Vector2(0, 12))
 	for i in farms.size():
 		_build_farm(i)
-	_build_tavern(Vector2(9, 36))
-	_build_smithy(Vector2(-10, -36))
-	_wayside_cross(Vector2(-4.5, -50))
-	_wayside_cross(Vector2(7.0, 50))
+	_build_tavern(Vector2(10, 40))
+	_build_smithy(Vector2(-12, -41))
+	_wayside_cross(Vector2(-5.0, -53))
+	_wayside_cross(Vector2(6.5, 53))
 	_build_fields()
 	_build_forest()
 	_scatter_plants()
@@ -182,8 +182,26 @@ func _at(p: Vector2, dy := 0.0) -> Vector3:
 	return Vector3(p.x, m.height_at(p.x, p.y) + dy, p.y)
 
 
-func _wood(tint := Color(0.78, 0.72, 0.64), s := 0.9) -> StandardMaterial3D:
-	return m.tinted("medieval_wood", s, tint)
+func _wood(tint := Color(0.78, 0.72, 0.64), s := 0.9) -> Material:
+	return bmat("medieval_wood", s, tint)
+
+
+## materiał budynku z prześwitem nad graczem (shaders/building.gdshader)
+var _bmats := {}
+func bmat(tex: String, s: float, tint := Color(1, 1, 1), normal := 1.0) -> ShaderMaterial:
+	var key := "%s|%s|%s|%s" % [tex, s, tint, normal]
+	if _bmats.has(key):
+		return _bmats[key]
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/building.gdshader")
+	sm.set_shader_parameter("albedo_tex", load(m.TEX + tex + "/albedo.jpg"))
+	sm.set_shader_parameter("normal_tex", load(m.TEX + tex + "/normal.jpg"))
+	sm.set_shader_parameter("rough_tex", load(m.TEX + tex + "/rough.jpg"))
+	sm.set_shader_parameter("tint", tint)
+	sm.set_shader_parameter("scale", s)
+	sm.set_shader_parameter("normal_strength", normal)
+	_bmats[key] = sm
+	return sm
 
 
 ## Budynek zrębowy: bale na obłap, podmurówka z polnych kamieni, dach dwuspadowy.
@@ -195,9 +213,9 @@ func log_building(at: Vector2, yaw: float, w: float, d: float, layers: int, roof
 	b.rotation_degrees.y = yaw
 	m.add_child(b)
 	var r := 0.15
-	var wood: StandardMaterial3D = _wood(Color(0.16, 0.13, 0.11) if char else Color(rng.randf_range(0.7, 0.82), 0.7, 0.62))
-	var stone: StandardMaterial3D = m.pbr("rustic_stone_wall", 0.8)
-	var planks: StandardMaterial3D = m.tinted("dark_wooden_planks", 0.7, Color(0.8, 0.75, 0.68))
+	var wood := _wood(Color(0.16, 0.13, 0.11) if char else Color(rng.randf_range(0.7, 0.82), 0.7, 0.62))
+	var stone := bmat("rustic_stone_wall", 0.8)
+	var planks := bmat("dark_wooden_planks", 0.7, Color(0.8, 0.75, 0.68))
 	m.part(m.box(Vector3(w + 0.3, 0.4, d + 0.3)), stone, Vector3(0, 0.0, 0), Vector3.ZERO, b)
 	var wall_h := 0.2 + layers * r * 1.8
 	for i in layers:
@@ -207,6 +225,11 @@ func log_building(at: Vector2, yaw: float, w: float, d: float, layers: int, roof
 			m.part(m.log_mesh(r, w + 0.6 + j), wood, Vector3(0, y + (0.0 if i % 2 == 0 else r * 0.9), side * d / 2), Vector3(0, 0, 90), b)
 			m.part(m.log_mesh(r, d + 0.6 - j), wood, Vector3(side * w / 2, y + (r * 0.9 if i % 2 == 0 else 0.0), 0), Vector3(90, 0, 0), b)
 	if char:
+		# popiół i węgle na podmurówce
+		var soot := StandardMaterial3D.new()
+		soot.albedo_color = Color(0.05, 0.045, 0.04)
+		soot.roughness = 1.0
+		m.part(m.box(Vector3(w + 0.32, 0.03, d + 0.32)), soot, Vector3(0, 0.205, 0), Vector3.ZERO, b)
 		return b
 	m.part(m.box(Vector3(w - 0.2, wall_h, d - 0.2)), planks, Vector3(0, wall_h / 2 + 0.2, 0), Vector3.ZERO, b)
 	m.part(m.box(Vector3(1.0, 1.7, 0.12)), planks, Vector3(-w * 0.18, 1.15, d / 2 + 0.12), Vector3.ZERO, b)
@@ -218,7 +241,18 @@ func log_building(at: Vector2, yaw: float, w: float, d: float, layers: int, roof
 	var roof := PrismMesh.new()
 	roof.size = Vector3(half * 2.0, rise, w + 1.2)
 	m.part(roof, roof_mat, Vector3(0, top + rise / 2 - 0.15, 0), Vector3(0, 90, 0), b)
+	# grubość strzechy (ok. 30 cm) widoczna na okapie i szczytach
+	var under := PrismMesh.new()
+	under.size = Vector3(half * 2.0 + 0.3, rise + 0.2, w + 1.35)
+	m.part(under, roof_mat, Vector3(0, top + rise / 2 - 0.45, 0), Vector3(0, 90, 0), b)
 	m.part(m.log_mesh(0.09, w + 1.3), wood, Vector3(0, top + rise + 0.12, 0), Vector3(0, 0, 90), b)
+	# kalenica strzechy dociśnięta parami skrzyżowanych żerdzi (koźlin)
+	var n_pairs := int(w / 1.2)
+	for i in n_pairs + 1:
+		var x := -w / 2 + i * (w / n_pairs)
+		for sgn in [-1, 1]:
+			var rider: MeshInstance3D = m.part(m.log_mesh(0.04, 1.3), wood, Vector3(x, top + rise - 0.05, 0), Vector3(0, 0, 0), b)
+			rider.rotation_degrees = Vector3(sgn * 40.0, 0, 0)
 	m.solid(Vector3(w + 0.5, 3.0, d + 0.5), b.position + Vector3(0, 1.5, 0), yaw)
 	var size := Vector2(w + 1.5, d + 1.5) if int(abs(yaw)) % 180 == 0 else Vector2(d + 1.5, w + 1.5)
 	_block(at, size)
@@ -228,13 +262,13 @@ func log_building(at: Vector2, yaw: float, w: float, d: float, layers: int, roof
 	return b
 
 
-func thatch(tint := Color(1.15, 1.08, 0.95)) -> StandardMaterial3D:
-	return m.tinted("thatch_roof_angled", 1.1, tint)
+func thatch(tint := Color(1.2, 1.02, 0.78)) -> Material:
+	return bmat("thatch_roof_angled", 1.6, tint, 2.2)
 
 
-func shingles() -> StandardMaterial3D:
+func shingles() -> Material:
 	# gont: dachówki z łupanego drewna, szarzejące z wiekiem
-	return m.tinted("dark_wooden_planks", 1.6, Color(0.62, 0.6, 0.58))
+	return bmat("dark_wooden_planks", 1.6, Color(0.62, 0.6, 0.58), 1.5)
 
 
 func barn(at: Vector2, yaw: float, w := 7.0, d := 5.0) -> void:
@@ -244,8 +278,8 @@ func barn(at: Vector2, yaw: float, w := 7.0, d := 5.0) -> void:
 	m.add_child(b)
 	var h := 2.6
 	var wood := _wood(Color(0.7, 0.64, 0.56))
-	var planks: StandardMaterial3D = m.tinted("dark_wooden_planks", 0.6, Color(0.72, 0.66, 0.58))
-	m.part(m.box(Vector3(w, 0.3, d)), m.pbr("rustic_stone_wall", 0.8), Vector3.ZERO, Vector3.ZERO, b)
+	var planks := bmat("dark_wooden_planks", 0.6, Color(0.72, 0.66, 0.58))
+	m.part(m.box(Vector3(w, 0.3, d)), bmat("rustic_stone_wall", 0.8), Vector3.ZERO, Vector3.ZERO, b)
 	m.part(m.box(Vector3(w - 0.1, h, d - 0.1)), planks, Vector3(0, h / 2 + 0.15, 0), Vector3.ZERO, b)
 	for x in [-w / 2, -w / 6, w / 6, w / 2]:
 		for z in [-d / 2, d / 2]:
@@ -258,7 +292,7 @@ func barn(at: Vector2, yaw: float, w := 7.0, d := 5.0) -> void:
 	var half := d / 2 + 0.6
 	var roof := PrismMesh.new()
 	roof.size = Vector3(half * 2.0, half, w + 1.0)
-	m.part(roof, thatch(Color(0.95, 0.9, 0.84)), Vector3(0, top + half / 2 - 0.15, 0), Vector3(0, 90, 0), b)
+	m.part(roof, thatch(Color(1.05, 0.92, 0.74)), Vector3(0, top + half / 2 - 0.15, 0), Vector3(0, 90, 0), b)
 	m.solid(Vector3(w + 0.4, 3.0, d + 0.4), b.position + Vector3(0, 1.5, 0), yaw)
 	_block(at, Vector2(d + 1.5, w + 1.5) if int(abs(yaw)) % 180 == 90 else Vector2(w + 1.5, d + 1.5))
 
@@ -360,7 +394,7 @@ func _build_farm(idx: int) -> void:
 		"soltys":
 			log_building(hut_at, hut_yaw, 8.0, 5.0, 10, thatch())
 		_:
-			log_building(hut_at, hut_yaw, 6.0 + rng.randf_range(-0.4, 0.6), 4.4, 9, thatch(Color(rng.randf_range(1.0, 1.15), 1.05, 0.92)))
+			log_building(hut_at, hut_yaw, 6.0 + rng.randf_range(-0.4, 0.6), 4.4, 9, thatch(Color(rng.randf_range(1.1, 1.25), 1.0, 0.75)))
 	barn(barn_at, -90.0 if side > 0 else 90.0, 7.0 if kind != "soltys" else 9.0)
 	well(yard_at + Vector2(side * -0.5, 4.2), 90.0 * side)
 	woodpile(hut_at + Vector2(0, -3.4), 0.0)
@@ -400,6 +434,32 @@ func _burned_hut(at: Vector2) -> void:
 			Vector3(rng.randf_range(80, 100), rng.randf() * 180, rng.randf_range(-10, 10)))
 	for p in [Vector2(-2.9, -2.1), Vector2(2.9, 2.1)]:
 		m.part(m.log_mesh(0.13, 2.8), charm, _at(at + p, 1.2), Vector3(rng.randf_range(-15, 15), 0, rng.randf_range(10, 25)))
+	# zgliszcza: popiół i węgle na ziemi, poszarpany brzeg z maski szumu
+	var ash := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D n : repeat_enable;
+void fragment() {
+	float r = length(UV - 0.5) * 2.0;
+	float k = texture(n, UV * 1.5).r;
+	ALBEDO = vec3(0.06, 0.055, 0.05) * (0.7 + 0.6 * k);
+	ROUGHNESS = 1.0;
+	ALPHA = 1.0 - r + (k - 0.5) * 0.9;
+	ALPHA_SCISSOR_THRESHOLD = 0.2;
+}
+"""
+	ash.shader = sh
+	var edge := NoiseTexture2D.new()
+	edge.seamless = true
+	var en := FastNoiseLite.new()
+	en.frequency = 0.03
+	edge.noise = en
+	ash.set_shader_parameter("n", edge)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(11, 10)
+	m.part(plane, ash, _at(at, 0.04))
 	m._add_smoke(_at(at, 0.6))
 	var ember := OmniLight3D.new()
 	ember.light_color = Color("ff5a20")
@@ -424,7 +484,7 @@ func _build_church(at: Vector2) -> void:
 	m.part(m.box(Vector3(0.12, 0.12, 0.8)), wood, _at(at + Vector2(-5.0, 0), top + 0.95))
 	# dzwonnica: cztery słupy z zastrzałami, izba dzwonów z desek, dach namiotowy
 	var bt := at + Vector2(-9.5, -1.0)
-	var planks: StandardMaterial3D = m.tinted("dark_wooden_planks", 0.7, Color(0.7, 0.66, 0.6))
+	var planks := bmat("dark_wooden_planks", 0.7, Color(0.7, 0.66, 0.6))
 	for dx in [-1.4, 1.4]:
 		for dz in [-1.4, 1.4]:
 			var post: MeshInstance3D = m.part(m.box(Vector3(0.28, 7.5, 0.28)), wood, _at(bt + Vector2(dx, dz), 3.6))
@@ -441,26 +501,34 @@ func _build_church(at: Vector2) -> void:
 		brace.rotation_degrees = Vector3(0, 0, 38)
 	m.solid(Vector3(3.2, 4.0, 3.2), _at(bt, 2.0))
 	_block(bt, Vector2(4, 4))
-	# cmentarz: płot i drewniane krzyże
-	var c0 := at + Vector2(-12.0, -5.5)
-	var c1 := at + Vector2(10.5, 6.0)
+	# cmentarz: płot i drewniane krzyże z mogiłami, wokół kościoła
+	var c0 := at + Vector2(-12.0, -7.0)
+	var c1 := at + Vector2(11.0, 9.0)
 	fence([Vector2(c0.x, c0.y), Vector2(c1.x, c0.y), Vector2(c1.x, c1.y)])
 	fence([Vector2(c0.x, c1.y), Vector2(c0.x, c0.y)])
-	fence([Vector2(c1.x, c1.y), Vector2(at.x + 2.0, c1.y)])
-	fence([Vector2(at.x - 1.0, c1.y), Vector2(c0.x, c1.y)])
-	for i in 12:
-		var p := Vector2(rng.randf_range(c0.x + 1.0, c1.x - 1.0), rng.randf_range(at.y + 4.0, c1.y - 0.8))
-		if rng.randf() < 0.5:
-			p.y = rng.randf_range(c0.y + 0.8, at.y - 4.2)
+	fence([Vector2(c1.x, c1.y), Vector2(at.x + 1.5, c1.y)])
+	fence([Vector2(at.x - 1.5, c1.y), Vector2(c0.x, c1.y)])
+	var earth: StandardMaterial3D = m.tinted("brown_mud_02", 1.5, Color(0.55, 0.45, 0.38))
+	var placed := 0
+	var tries := 0
+	while placed < 16 and tries < 300:
+		tries += 1
+		var p := Vector2(rng.randf_range(c0.x + 1.0, c1.x - 1.0), rng.randf_range(c0.y + 1.0, c1.y - 1.6))
+		var rel := p - at
+		if rel.x > -6.5 and rel.x < 10.5 and abs(rel.y) < 4.6:
+			continue  # kościół
+		if p.distance_to(bt) < 3.2 or abs(rel.x) < 1.6 and rel.y > 4.0:
+			continue  # dzwonnica i ścieżka do drzwi
+		placed += 1
 		var yaw := rng.randf_range(-6, 6)
 		var tilt := Vector3(rng.randf_range(-6, 6), yaw, rng.randf_range(-6, 6))
 		m.part(m.box(Vector3(0.09, 1.1, 0.09)), wood, _at(p, 0.5), tilt)
 		m.part(m.box(Vector3(0.55, 0.08, 0.08)), wood, _at(p, 0.78), tilt)
 		var mound := SphereMesh.new()
-		mound.radius = 0.55
-		mound.height = 0.3
-		var mi: MeshInstance3D = m.part(mound, m.pbr("forest_ground_04", 1.0), _at(p + Vector2(0, 0.9), 0.0))
-		mi.scale = Vector3(1.0, 1.0, 1.9)
+		mound.radius = 0.4
+		mound.height = 0.22
+		var mi: MeshInstance3D = m.part(mound, earth, _at(p + Vector2(0, 0.85), 0.0))
+		mi.scale = Vector3(1.0, 1.0, 2.2)
 
 
 func _build_tavern(at: Vector2) -> void:
@@ -522,9 +590,9 @@ func _build_pond() -> void:
 	var water := PlaneMesh.new()
 	water.size = Vector2(POND_R.x * 2.6, POND_R.y * 2.6)
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.2, 0.24, 0.24, 0.92)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.roughness = 0.03
+	# nieprzezroczysta: filtr malarski czyta obraz sprzed przebiegu przezroczystości
+	mat.albedo_color = Color(0.2, 0.25, 0.26)
+	mat.roughness = 0.12
 	mat.metallic = 0.35
 	mat.metallic_specular = 1.0
 	# drobne zmarszczki na wodzie
@@ -661,7 +729,7 @@ func _scatter_plants() -> void:
 	var buckets: Array = []
 	for k in kinds:
 		buckets.append([])
-	for i in 5200:
+	for i in 14000:
 		var p := Vector2(rng.randf_range(-70, 70), rng.randf_range(-70, 70))
 		var d := _forest_dist(p)
 		if d > FOREST_R + 6.0 or _on_road(p, 0.4) or _in_yard(p) or in_pond(p, 0.6) or _is_blocked(p, 0.3):

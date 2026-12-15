@@ -41,6 +41,7 @@ var _auto := "--autofight" in OS.get_cmdline_user_args()
 func _physics_process(delta: float) -> void:
 	var model := get_node("Model") as Node3D
 	var f := fighter()
+	RenderingServer.global_shader_parameter_set("player_pos", global_position)
 	# test automatyczny: gracz pcha najbliższego wroga w zasięgu
 	if _auto and not f.dead and not f.is_busy():
 		for o in get_tree().get_nodes_in_group("fighters"):
