@@ -2,8 +2,8 @@ extends CharacterBody3D
 ## Postać gracza: ruch kliknięciem (lewy przycisk, można przytrzymać) albo WASD,
 ## Shift to bieg, prawy przycisk to pchnięcie sulicą.
 
-@export var walk_speed := 1.7
-@export var run_speed := 4.5
+@export var walk_speed := 1.4
+@export var run_speed := 3.4
 @export var turn_speed := 12.0
 
 var camera: Camera3D

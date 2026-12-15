@@ -33,12 +33,13 @@ func set_motion(speed: float) -> void:
 		return
 	var want := "idle"
 	var scale := 1.0
-	if speed > 3.0:
+	# prędkości z nagrań motion capture: chód 1,29 m/s, trucht 2,82 m/s
+	if speed > 2.2:
 		want = "run"
-		scale = speed / 4.5
+		scale = speed / 2.82
 	elif speed > 0.2:
 		want = "walk"
-		scale = speed / 1.7
+		scale = speed / 1.29
 	if anim.current_animation != want:
 		anim.play(want, 0.2)
 	anim.speed_scale = scale

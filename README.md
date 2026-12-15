@@ -36,11 +36,11 @@ Mroczny realizm z nutą malowanej ilustracji: zdjęciowe tekstury i modele CC0 (
 
 ![Postać i animacje](docs/postac-animacje.png)
 
-Zbrojny z ok. 1410 roku: lniana przeszywanica, wełniane nogawice, skórzane trzewiki, kapalin i sulica. Ciało pochodzi z otwartej bazy MakeHuman (CC0), szkielet ma 53 kości, animacje to stanie, chód, bieg i pchnięcie sulicą. Model buduje skrypt:
+Zbrojny z ok. 1410 roku: lniana przeszywanica, wełniane nogawice, skórzane trzewiki, kapalin i sulica. Ciało pochodzi z otwartej bazy MakeHuman (CC0), szkielet ma 53 kości, animacje stania, chodu i truchtu pochodzą z prawdziwych nagrań motion capture (CMU), a pchnięcie sulicą jest animowane ręcznie. Model buduje skrypt:
 
 ```
 pip install bpy
-python tools/build_character.py tools/mh_data assets/characters/zbrojny.glb
+python tools/build_character.py tools/mh_data assets/characters/zbrojny.glb tools/mocap
 ```
 
 Zrzut ekranu do testów: `godot --path . -- --screenshot=zrzut.png`.

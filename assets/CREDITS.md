@@ -9,3 +9,5 @@ Modele: Barrel_01, wooden_crate_01, wooden_bucket_01, stone_fire_pit, tree_stump
 ## Postać
 
 `characters/zbrojny.glb` powstaje skryptem `tools/build_character.py` z otwartej bazy [MakeHuman / MPFB](https://github.com/makehumancommunity/mpfb2) (siatka ciała, targety, szkielet "game_engine", wagi skórowania), na licencji CC0. Potrzebne pliki danych są w `tools/mh_data/`. Strój, uzbrojenie i animacje są zrobione w tym skrypcie.
+
+Animacje stania, chodu i truchtu pochodzą z bazy nagrań motion capture Carnegie Mellon University ([mocap.cs.cmu.edu](http://mocap.cs.cmu.edu), wolne do każdego użytku; klipy 35_01, 16_35, 77_02 w `tools/mocap/`) i są przenoszone na szkielet postaci skryptem `tools/retarget.py`. Pchnięcie sulicą jest animowane ręcznie.

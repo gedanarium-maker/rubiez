@@ -466,9 +466,39 @@ for pb in pose:
 
 
 bpy.context.scene.render.fps = 30
-action("idle", 61, idle)
-action("walk", 25, lambda: gait(1))
-action("run", 17, lambda: gait(2))
+MOCAP = sys.argv[3] if len(sys.argv) > 3 else ""
+if MOCAP:
+    # ruch z nagrań motion capture CMU (mocap.cs.cmu.edu, wolne do każdego użytku)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import retarget
+    bpy.ops.object.mode_set(mode="OBJECT")
+    speeds = {}
+    # prawa ręka trzyma sulicę jak w pozie z gry, dłonie zaciśnięte
+    hold = {}
+    for bone, parts in stance({}).items():
+        if bone.endswith("_r") and bone.split("_")[0] in ("upperarm", "lowerarm", "hand") or bone.split("_")[0] in ("index", "middle", "ring", "pinky", "thumb"):
+            q = Quaternion()
+            for axis, deg in parts:
+                q = rot(bone, axis, deg) @ q
+            hold[bone] = q
+    hold["clavicle_r"] = Quaternion()
+    hold.setdefault("hand_r", Quaternion())
+    for name, clip, start, lo, hi, bones, turn in [
+        ("walk", "35_01.bvh", 120, 0.8, 1.5, None, 0),
+        ("run", "16_35.bvh", 40, 0.45, 0.9, None, 0),
+        ("idle", "77_02.bvh", 200, 3.0, 6.0, ("Spine1", "LeftArm", "RightArm", "LeftUpLeg", "RightUpLeg"), 180),
+    ]:
+        path = os.path.join(MOCAP, clip)
+        k = retarget.find_cycle(path, start, lo, hi, bones) if bones else retarget.find_cycle(path, start, lo, hi)
+        speed, n = retarget.retarget(arm, path, name, start, start + k + 1, 4, in_place=True, override=hold, extra_turn=turn)
+        speeds[name] = round(speed, 2)
+        print("MOCAP", name, "klatek", n, "cykl_s", round(k / 120.0, 2), "predkosc", speeds[name])
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="POSE")
+else:
+    action("idle", 61, idle)
+    action("walk", 25, lambda: gait(1))
+    action("run", 17, lambda: gait(2))
 action("attack", 34, thrust)
 bpy.ops.object.mode_set(mode="OBJECT")
 
