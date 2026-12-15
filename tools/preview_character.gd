@@ -30,6 +30,7 @@ func _init() -> void:
 	for i in 4:
 		var c := Node3D.new()
 		c.set_script(CharScript)
+		c.set("faction", "gdansk" if i % 2 == 0 else "zakon")
 		c.position = Vector3(-3.0 + i * 2.0, 0, 0)
 		c.rotation_degrees.y = yaw
 		root.add_child(c)

@@ -8,6 +8,7 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform float uv_scale = 6.0;
 uniform float quilt_lines = 0.0;  // liczba szwów pikowania na szerokość UV, 0 = brak
 uniform float dirt = 0.25;
+uniform float rivets = 0.0;  // gęstość nitów brygantyny na szerokość UV, 0 = brak
 
 void fragment() {
 	vec2 uv = UV * uv_scale;
@@ -22,6 +23,20 @@ void fragment() {
 		float bulge = sin(x * 3.14159);
 		n = normalize(n + vec3(cos(x * 6.28318) * 0.35, 0.0, 0.0));
 		col *= mix(0.9, 1.04, bulge);
+	}
+	if (rivets > 0.0) {
+		// główki nitów trzymających płytki pod suknem, w rzędach przesuniętych co drugi
+		vec2 g = UV * vec2(rivets, rivets * 1.4);
+		g.x += step(1.0, mod(floor(g.y), 2.0)) * 0.5;
+		vec2 c = fract(g) - 0.5;
+		float d = length(c);
+		float head = 1.0 - smoothstep(0.07, 0.12, d);
+		col = mix(col, vec3(0.62, 0.6, 0.55), head);
+		r = mix(r, 0.25, head);
+		n = normalize(mix(n, vec3(0.5 + c.x * 1.5, 0.5 + c.y * 1.5, 1.0), head));
+		METALLIC = head * 0.9;
+		// lekkie przegięcia sukna na krawędziach płytek
+		col *= mix(0.8, 1.0, smoothstep(0.0, 0.12, abs(fract(g.y) - 0.5) * 2.0 - 0.75 + 0.12));
 	}
 	// brud ciemniejszy ku dołowi ubrania (UV MakeHuman: dół postaci niżej na mapie)
 	col *= 1.0 - dirt * smoothstep(0.6, 0.0, UV.y) * 0.5;

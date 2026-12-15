@@ -19,6 +19,9 @@ from mathutils import Matrix, Quaternion, Vector
 DATA = sys.argv[1]
 OUT = sys.argv[2]
 SCALE = 0.1  # jednostki MakeHuman to decymetry
+MOCAP = sys.argv[3] if len(sys.argv) > 3 else ""
+# wariant hełmu: "kapalin" (gracz, zaciężny Gdańska) albo "salada" (najemnik zakonu)
+HELM = sys.argv[4] if len(sys.argv) > 4 else "kapalin"
 
 
 # --- wczytanie danych -----------------------------------------------------
@@ -176,6 +179,13 @@ def skin(ob, used):
 skin(body, body_ids)
 
 
+def select_only(ob):
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+
+
 # --- strój z epoki -------------------------------------------------------------
 
 weight_index = {}
@@ -227,6 +237,24 @@ for o in bpy.context.view_layer.objects:
     o.select_set(o == gambeson)
 bpy.ops.object.modifier_apply(modifier="Smooth")
 skin(gambeson, gu)
+# brygantyna: kaftan z żelaznych płytek nitowanych pod suknem, na tułowiu bez rękawów,
+# od bioder do podstawy szyi (typowa dla piechoty zaciężnej ok. 1460)
+brig_bones = ["pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"]
+brig_faces = [fi for fi in region(brig_bones, zmin=waist - 0.11, thresh=0.5)
+              if not any(weight_index.get(vi, {}).get("neck_01", 0) > 0.25 for vi in faces[fi])]
+brig, bu = build_mesh("Brigandine", brig_faces, offset=0.052, normals=normals)
+for v in brig.data.vertices:
+    # sztywna, beczkowata sylwetka: spłaszczamy wcięcie w talii
+    if v.co.z < waist + 0.15:
+        out = Vector((v.co.x, v.co.y + 0.02, 0))
+        if out.length > 1e-4:
+            v.co += out.normalized() * 0.012
+select_only(brig)
+sm = brig.modifiers.new("Smooth", "SMOOTH")
+sm.factor = 0.9
+sm.iterations = 16
+bpy.ops.object.modifier_apply(modifier="Smooth")
+skin(brig, bu)
 # nogawice (wełniane, obcisłe) od pasa do kostek
 hose, hu = build_mesh("Hose", region(["pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r"], zmax=joint_pos(rig["pelvis"]["head"]).z + 0.05), offset=0.006, normals=normals)
 skin(hose, hu)
@@ -251,13 +279,6 @@ head_top = max(v.z for v in (bverts[i] for i in hau))
 head_c = group_center("joint-head-2") if "joint-head-2" in groups else joint_pos(rig["head"]["tail"])
 
 
-def select_only(ob):
-    for o in bpy.context.view_layer.objects:
-        o.select_set(False)
-    ob.select_set(True)
-    bpy.context.view_layer.objects.active = ob
-
-
 def attach(ob, bone):
     """Sztywne przypięcie do kości przez wagi skórowania (pewniejsze w glTF niż rodzic-kość)."""
     select_only(ob)
@@ -269,31 +290,68 @@ def attach(ob, bone):
     ob.parent = arm
 
 
-# kapalin: kopuła i szerokie, lekko opadające rondo
-bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=0.118, location=(head_c.x, head_c.y, head_top - 0.075))
-dome = bpy.context.active_object
-dome.scale.z = 1.08
-bpy.ops.object.mode_set(mode="EDIT")
-bpy.ops.mesh.select_all(action="DESELECT")
-bpy.ops.object.mode_set(mode="OBJECT")
-for v in dome.data.vertices:
-    v.select = v.co.z < -0.005
-bpy.ops.object.mode_set(mode="EDIT")
-bpy.ops.mesh.delete(type="VERT")
-bpy.ops.object.mode_set(mode="OBJECT")
-bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.25, radius2=0.12, depth=0.06, location=(head_c.x, head_c.y, head_top - 0.105))
-brim = bpy.context.active_object
-for o in (dome, brim):
-    o.select_set(True)
-bpy.context.view_layer.objects.active = dome
-bpy.ops.object.join()
-helmet = bpy.context.active_object
-helmet.name = "Kapalin"
-bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-mod = helmet.modifiers.new("Solid", "SOLIDIFY")
-mod.thickness = 0.006
-bpy.ops.object.modifier_apply(modifier="Solid")
-bpy.ops.object.shade_smooth()
+def _kapalin():
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=0.118, location=(head_c.x, head_c.y, head_top - 0.075))
+    dome = bpy.context.active_object
+    dome.scale.z = 1.08
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="DESELECT")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for v in dome.data.vertices:
+        v.select = v.co.z < -0.005
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.delete(type="VERT")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.25, radius2=0.12, depth=0.06, location=(head_c.x, head_c.y, head_top - 0.105))
+    brim = bpy.context.active_object
+    for o in (dome, brim):
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = dome
+    bpy.ops.object.join()
+    helmet = bpy.context.active_object
+    helmet.name = "Kapalin"
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    mod = helmet.modifiers.new("Solid", "SOLIDIFY")
+    mod.thickness = 0.006
+    bpy.ops.object.modifier_apply(modifier="Solid")
+    bpy.ops.object.shade_smooth()
+    return helmet
+
+
+def build_salada():
+    # salada (Schaller) piechoty, ok. 1460: głęboka kopuła z długim ogonem chroniącym kark,
+    # z przodu otwarta do linii brwi
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=28, ring_count=16, radius=0.122, location=(head_c.x, head_c.y, head_top - 0.08))
+    h = bpy.context.active_object
+    h.scale.z = 1.05
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="DESELECT")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for v in h.data.vertices:
+        back = max(0.0, v.co.y) / 0.122  # tył głowy to +Y
+        # dolna krawędź: z przodu na wysokości brwi, z tyłu nisko nad karkiem
+        v.select = v.co.z < -0.02 - 0.09 * back ** 1.5
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.delete(type="VERT")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for v in h.data.vertices:
+        back = max(0.0, v.co.y) / 0.122
+        if v.co.z < 0.0:
+            # ogon odchyla się od karku w tył i na boki
+            t = -v.co.z / 0.11
+            v.co.y += 0.07 * t * t * back
+            v.co.x *= 1.0 + 0.25 * t * back
+    h.name = "Salada"
+    mod = h.modifiers.new("Solid", "SOLIDIFY")
+    mod.thickness = 0.006
+    select_only(h)
+    bpy.ops.object.modifier_apply(modifier="Solid")
+    bpy.ops.object.shade_smooth()
+    return h
+
+
+helmet = build_salada() if HELM == "salada" else _kapalin()
 attach(helmet, "head")
 
 # --- materiały (właściwe ustawienia nadaje gra, tu tylko nazwy i kolory bazowe) ---
@@ -309,6 +367,7 @@ def mat(name, color, rough=0.8, metal=0.0):
 
 
 for ob, m in [(body, mat("Skin", (0.62, 0.45, 0.36), 0.55)), (gambeson, mat("Gambeson", (0.42, 0.38, 0.3), 0.95)),
+              (brig, mat("Brigandine", (0.35, 0.1, 0.08), 0.8)),
               (hose, mat("Hose", (0.24, 0.2, 0.16), 0.95)), (shoes, mat("Leather", (0.2, 0.13, 0.08), 0.7)),
               (hair, mat("Hair", (0.12, 0.08, 0.05), 0.85)), (eyes, mat("Eyes", (0.9, 0.88, 0.85), 0.3)),
               (helmet, mat("Iron", (0.5, 0.5, 0.52), 0.45, 0.9))]:
@@ -466,7 +525,6 @@ for pb in pose:
 
 
 bpy.context.scene.render.fps = 30
-MOCAP = sys.argv[3] if len(sys.argv) > 3 else ""
 if MOCAP:
     # ruch z nagrań motion capture CMU (mocap.cs.cmu.edu, wolne do każdego użytku)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

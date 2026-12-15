@@ -4,14 +4,20 @@ extends Node3D
 const ClothShader := preload("res://shaders/cloth.gdshader")
 const TEX := "res://assets/textures/"
 
-@export var model_path := "res://assets/characters/zbrojny.glb"
+## "gdansk": zaciężny w służbie Gdańska (czerwone sukno brygantyny, kapalin),
+## "zakon": najemnik zakonu (ciemne sukno, salada)
+@export var faction := "gdansk"
 
 var anim: AnimationPlayer
+var body_root: Node3D
 var _attacking := false
+var _dead := false
 
 
 func _ready() -> void:
-	var model: Node3D = load(model_path).instantiate()
+	var path := "res://assets/characters/zbrojny.glb" if faction == "gdansk" else "res://assets/characters/najemnik_zakonu.glb"
+	var model: Node3D = load(path).instantiate()
+	body_root = model
 	add_child(model)
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
@@ -29,7 +35,7 @@ func _ready() -> void:
 
 ## speed w m/s; wybiera chód albo bieg i dopasowuje tempo kroków do prędkości
 func set_motion(speed: float) -> void:
-	if _attacking:
+	if _attacking or _dead:
 		return
 	var want := "idle"
 	var scale := 1.0
@@ -46,14 +52,34 @@ func set_motion(speed: float) -> void:
 
 
 func attack() -> void:
-	if _attacking:
+	if _attacking or _dead:
 		return
 	_attacking = true
 	anim.speed_scale = 1.0
 	anim.play("attack", 0.1)
 
 
-func _cloth(tex: String, tint: Color, uv_scale: float, quilt := 0.0) -> ShaderMaterial:
+## krótkie zachwianie po trafieniu
+func flinch() -> void:
+	if _dead:
+		return
+	var t := create_tween()
+	t.tween_property(body_root, "rotation:x", deg_to_rad(-9.0), 0.08)
+	t.tween_property(body_root, "rotation:x", 0.0, 0.25)
+
+
+## upadek na wznak; bez fizyki szmacianej lalki, za to przewidywalnie
+func die() -> void:
+	_dead = true
+	anim.speed_scale = 1.0
+	anim.play("idle", 0.15)
+	var t := create_tween().set_parallel(true)
+	t.tween_property(body_root, "rotation:x", deg_to_rad(-88.0), 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(body_root, "position:y", 0.12, 0.7)
+	t.chain().tween_callback(anim.pause)
+
+
+func _cloth(tex: String, tint: Color, uv_scale: float, quilt := 0.0, rivets := 0.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = ClothShader
 	m.set_shader_parameter("albedo_tex", load(TEX + tex + "/albedo.jpg"))
@@ -62,15 +88,20 @@ func _cloth(tex: String, tint: Color, uv_scale: float, quilt := 0.0) -> ShaderMa
 	m.set_shader_parameter("tint", tint)
 	m.set_shader_parameter("uv_scale", uv_scale)
 	m.set_shader_parameter("quilt_lines", quilt)
+	m.set_shader_parameter("rivets", rivets)
 	return m
 
 
 func _material(name: String) -> Material:
+	var ours := faction == "gdansk"
 	match name:
 		"Gambeson":
-			return _cloth("rough_linen", Color(1.05, 0.88, 0.62), 7.0, 26.0)
+			return _cloth("rough_linen", Color(1.05, 0.88, 0.62) if ours else Color(0.78, 0.64, 0.5), 7.0, 26.0)
+		"Brigandine":
+			# sukno farbowane: czerwień (barwy Gdańska) albo czerń; rzędy nitów płytek
+			return _cloth("poly_wool_herringbone", Color(0.95, 0.22, 0.16) if ours else Color(0.2, 0.2, 0.22), 6.0, 0.0, 52.0)
 		"Hose":
-			return _cloth("poly_wool_herringbone", Color(0.62, 0.36, 0.26), 9.0)
+			return _cloth("poly_wool_herringbone", Color(0.62, 0.36, 0.26) if ours else Color(0.85, 0.82, 0.74), 9.0)
 		"Leather":
 			return _cloth("brown_leather", Color(0.8, 0.7, 0.6), 4.0)
 		"Skin":

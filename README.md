@@ -1,8 +1,8 @@
 # Rubież
 
-Izometryczne RPG akcji w realiach pogranicza polsko-krzyżackiego około 1408–1410 roku. Nacisk na realizm i walor edukacyjny obok fabuły.
+Izometryczne RPG akcji na Pomorzu Gdańskim (dzisiejsze województwo pomorskie) w czasie wojny trzynastoletniej, 1454–1466. Nacisk na realizm i walor edukacyjny obok fabuły.
 
-![Scena testowa](docs/scena-testowa.png)
+![Wieś](docs/wies.png)
 
 ## Uruchomienie
 
@@ -10,13 +10,21 @@ Izometryczne RPG akcji w realiach pogranicza polsko-krzyżackiego około 1408–
 2. W Godot wybierz **Importuj** i wskaż plik `project.godot` z tego folderu.
 3. Naciśnij **F5**.
 
-Sterowanie: lewy przycisk myszy (można przytrzymać) albo WASD to ruch, Shift to bieg, prawy przycisk to pchnięcie sulicą, kółko myszy to przybliżenie.
+Sterowanie: lewy przycisk myszy (można przytrzymać) albo WASD to ruch, kliknięcie w przeciwnika to podejście i pchnięcie, prawy przycisk to pchnięcie w stronę kursora, Shift to bieg, B to opatrzenie ran, kółko myszy to przybliżenie, R po śmierci zaczyna od nowa.
+
+## Wieś
+
+Fikcyjna wieś kaszubska koło Żarnowca jesienią 1461 roku, w układzie owalnicy typowym dla Pomorza: osiem zagród wokół owalnego nawsia ze stawem, drewniany kościół z osobną dzwonnicą i cmentarzem, karczma przy trakcie na Gdańsk, kuźnia na skraju wsi (ogień z dala od strzech), studnie z żurawiami, stogi, płoty z żerdzi i ogrody. Za stodołami pasy pól w trójpolówce: zaorane pod ozimine, ściernisko ze snopkami żyta i ugór. Jedna zagroda jest spalona, a przy niej stoją najemnicy zakonu na rekwizycji. Układ jest w `scripts/village.gd`.
+
+## Walka
+
+Każde trafienie wybiera strefę ciała (głowa, tułów, ręka, noga), a każda strefa ma swój pancerz: kapalin lub salada, brygantyna, przeszywanica, nogawice. Pancerz inaczej znosi pchnięcie, cięcie i obuch. Grot, który nie przebije płytek, odbiera tylko siły, a przebicie zostawia ranę, która krwawi do opatrzenia. Rana nogi spowalnia, rana ręki osłabia cios, zmęczony walczący pcha słabiej. Najemnicy walczą za żołd: z każdą raną tracą odwagę, a gdy ta pęknie, uciekają i opatrują się z dala od wroga. Pierwsze zetknięcie z pancerzem czy raną otwiera hasło Kroniki z `data/kronika/`.
 
 ## Co jest w środku
 
 | Folder | Zawartość |
 | --- | --- |
-| `scripts/` | kod gry (GDScript): świat testowy, postać, kamera |
+| `scripts/` | kod gry (GDScript): wieś, postać, walka, przeciwnicy, interfejs, kamera |
 | `shaders/` | teren, filtr malarski, kontur tuszem |
 | `scenes/` | sceny Godot |
 | `data/` | treści fabularne i edukacyjne (opis w `data/README.md`) |
@@ -36,11 +44,12 @@ Mroczny realizm z nutą malowanej ilustracji: zdjęciowe tekstury i modele CC0 (
 
 ![Postać i animacje](docs/postac-animacje.png)
 
-Zbrojny z ok. 1410 roku: lniana przeszywanica, wełniane nogawice, skórzane trzewiki, kapalin i sulica. Ciało pochodzi z otwartej bazy MakeHuman (CC0), szkielet ma 53 kości, animacje stania, chodu i truchtu pochodzą z prawdziwych nagrań motion capture (CMU), a pchnięcie sulicą jest animowane ręcznie. Model buduje skrypt:
+Zaciężny z lat 1460: lniana przeszywanica, brygantyna w czerwonym suknie (barwy Gdańska), wełniane nogawice, skórzane trzewiki, kapalin i sulica. Najemnik zakonu nosi brygantynę w czarnym suknie i saladę. Ciało pochodzi z otwartej bazy MakeHuman (CC0), szkielet ma 53 kości, animacje stania, chodu i truchtu pochodzą z prawdziwych nagrań motion capture (CMU), a pchnięcie sulicą jest animowane ręcznie. Model buduje skrypt:
 
 ```
 pip install bpy
-python tools/build_character.py tools/mh_data assets/characters/zbrojny.glb tools/mocap
+python tools/build_character.py tools/mh_data assets/characters/zbrojny.glb tools/mocap kapalin
+python tools/build_character.py tools/mh_data assets/characters/najemnik_zakonu.glb tools/mocap salada
 ```
 
-Zrzut ekranu do testów: `godot --path . -- --screenshot=zrzut.png`.
+Zrzut ekranu do testów: `godot --path . -- --screenshot=zrzut.png [--zoom=40] [--spawn=x,z] [--demo] [--autofight]`.
