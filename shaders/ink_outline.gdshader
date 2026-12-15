@@ -5,10 +5,10 @@ render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, fog_
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform sampler2D normal_tex : hint_normal_roughness_texture, filter_nearest;
-uniform vec4 ink : source_color = vec4(0.09, 0.067, 0.047, 1.0);
-uniform float thickness = 1.6;
-uniform float depth_threshold = 0.25;
-uniform float normal_threshold = 0.35;
+uniform vec4 ink : source_color = vec4(0.08, 0.06, 0.045, 0.75);
+uniform float thickness = 1.3;
+uniform float depth_threshold = 0.4;
+uniform float normal_threshold = 2.5; // powyżej 2 linie tylko z głębi
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);

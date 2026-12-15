@@ -8,9 +8,6 @@ var camera: Camera3D
 var _target: Vector3
 var _has_target := false
 
-const GROUND := Plane(Vector3.UP, 0.0)
-
-
 func _ready() -> void:
 	_target = global_position
 
@@ -30,10 +27,10 @@ func _physics_process(delta: float) -> void:
 		else:
 			dir = to.normalized()
 
+	var fall := velocity.y - 9.8 * delta if not is_on_floor() else -0.5
 	velocity = dir * speed
-	velocity.y = 0.0
+	velocity.y = fall
 	move_and_slide()
-	global_position.y = 0.0
 
 	if dir != Vector3.ZERO:
 		var model := get_node("Model") as Node3D
@@ -47,9 +44,11 @@ func _aim_at_mouse() -> void:
 	var mouse := get_viewport().get_mouse_position()
 	var from := camera.project_ray_origin(mouse)
 	var normal := camera.project_ray_normal(mouse)
-	var hit = GROUND.intersects_ray(from, normal)
-	if hit != null:
-		_target = hit
+	var query := PhysicsRayQueryParameters3D.create(from, from + normal * 500.0)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit:
+		_target = hit.position
 		_has_target = true
 
 

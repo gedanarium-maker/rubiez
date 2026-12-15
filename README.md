@@ -17,9 +17,10 @@ Sterowanie: lewy przycisk myszy (można przytrzymać) albo WASD to ruch, kółko
 | Folder | Zawartość |
 | --- | --- |
 | `scripts/` | kod gry (GDScript): świat testowy, postać, kamera |
-| `shaders/` | styl graficzny: pasma światła, ziarno, kontur tuszem, płomień |
+| `shaders/` | teren, filtr malarski, kontur tuszem |
 | `scenes/` | sceny Godot |
 | `data/` | treści fabularne i edukacyjne (opis w `data/README.md`) |
+| `assets/` | tekstury i modele CC0 |
 | `docs/` | zrzuty ekranu i notatki |
 
 ## Podział pracy
@@ -29,6 +30,8 @@ Sterowanie: lewy przycisk myszy (można przytrzymać) albo WASD to ruch, kółko
 
 ## Styl
 
-Mroczny realizm w manierze malowanej ilustracji komiksowej, robiony na modelach 3D: kontur tuszem jako efekt ekranowy, światło w pasmach, przygaszone barwy ziemi, ciepło tylko od ognia.
+Mroczny realizm z nutą malowanej ilustracji: zdjęciowe tekstury i modele CC0 (Poly Haven, lista w `assets/CREDITS.md`), budynki składane w kodzie według prawdziwej konstrukcji (chałupa zrębowa kryta strzechą, kurna, bez komina), światło PBR z cieniami kontaktowymi i mgłą, a na wierzchu filtr malarski i delikatny kontur tuszem.
+
+Postać gracza to na razie manekin. Docelowo potrzebny jest model człowieka ze szkieletem i animacjami.
 
 Zrzut ekranu do testów: `godot --path . -- --screenshot=zrzut.png`.
