@@ -405,6 +405,10 @@ func _set_lighting(illum: bool) -> void:
 	_sun.light_color = Color(1, 1, 1) if illum else Color("ffd9b0")
 	_sun.light_energy = 0.55 if illum else 2.2
 	_sun.shadow_enabled = not illum
+	for n in get_tree().get_nodes_in_group("drzewa_3d"):
+		n.visible = not illum
+	for n in get_tree().get_nodes_in_group("drzewa_iluminacja"):
+		n.visible = illum
 
 
 # --- postać ------------------------------------------------------------------

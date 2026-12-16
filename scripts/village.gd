@@ -680,14 +680,56 @@ func _build_forest() -> void:
 		if d < FOREST_R - 10.0 or d > FOREST_R + 2.0 or _on_road(p, 2.5):
 			continue
 		(per_young[rng.randi() % 3] as Array).append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), _at(p, -0.05)))
+	var cards: Array = [[], [], []]
 	for i in 4:
 		var arr: Array[Transform3D] = []
 		arr.assign(per[i])
-		_multimesh(variants[i], null, arr)
+		_multimesh(variants[i], null, arr).add_to_group("drzewa_3d")
+		for t in arr:
+			(cards[i % 3] as Array).append([t.origin, (10.0 + i * 1.8) * t.basis.get_scale().y])
 	for i in 3:
 		var arr: Array[Transform3D] = []
 		arr.assign(per_young[i])
-		_multimesh(young[i], null, arr)
+		_multimesh(young[i], null, arr).add_to_group("drzewa_3d")
+		for t in arr:
+			(cards[i] as Array).append([t.origin, 2.2 + i * 0.9])
+	# te same świerki w wersji malowanej, do trybu iluminacji
+	for i in 3:
+		_cards("swierk_%d" % i, cards[i], 0.62)
+	# drzewa liściaste we wsi (lipy przy kościele, jabłonie w ogrodach): tylko w iluminacji, test stylu
+	var leafy: Array = [[], [], []]
+	for i in 60:
+		var p := Vector2(rng.randf_range(-40, 40), rng.randf_range(-45, 45))
+		if _on_road(p, 1.5) or _is_blocked(p, 1.0) or in_pond(p, 1.5) or _in_field(p) or _in_yard(p):
+			continue
+		var k := rng.randi() % 3
+		(leafy[k] as Array).append([_at(p), rng.randf_range(6.5, 9.0)])
+	for g in gardens:
+		(leafy[2] as Array).append([_at(g.get_center() + Vector2(0, -2.5)), 5.5])
+	for i in 3:
+		_cards("lisciaste_%d" % i, leafy[i], 0.66)
+
+
+## karty z malowanymi drzewami: wysokość z danych, szerokość wg proporcji obrazka
+func _cards(tex: String, items: Array, aspect: float) -> void:
+	if items.is_empty():
+		return
+	var quad := QuadMesh.new()
+	quad.size = Vector2(aspect, 1.0)
+	quad.center_offset = Vector3(0, 0.5, 0)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/painted_card.gdshader")
+	mat.set_shader_parameter("tex", load("res://assets/textures/iluminacja/%s.png" % tex))
+	mat.render_priority = 10
+	var xs: Array[Transform3D] = []
+	for it in items:
+		# karta pionowa oglądana z góry pod kątem 35 stopni: wydłużamy ją, by wyglądała jak rysunek
+		var h: float = it[1] * 1.15
+		xs.append(Transform3D(Basis.from_scale(Vector3(h, h, h)), (it[0] as Vector3) - Vector3(0, 0.15, 0)))
+	var mmi := _multimesh(quad, mat, xs)
+	mmi.add_to_group("drzewa_iluminacja")
+	mmi.visible = false
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _on_road(p: Vector2, margin: float) -> bool:
@@ -743,12 +785,22 @@ func _scatter_plants() -> void:
 				var s := rng.randf_range(kinds[ki][3], kinds[ki][4])
 				(buckets[ki] as Array).append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), _at(p)))
 				break
+	var painted := {}
 	for ki in kinds.size():
 		var src := _prop_mesh(kinds[ki][0], kinds[ki][1])
 		var arr: Array[Transform3D] = []
 		for t in buckets[ki]:
 			arr.append((t as Transform3D) * src[1])
-		_multimesh(src[0], null, arr)
+			# odpowiednik malowany do trybu iluminacji
+			var name: String = ["trawa_%d" % rng.randi_range(0, 2), "trawa_%d" % rng.randi_range(0, 2),
+				"ziele_%d" % rng.randi_range(0, 2), "krzak_0"][ki]
+			var hgt: float = [0.55, 0.5, 0.7, 1.1][ki] * rng.randf_range(0.8, 1.2)
+			if not painted.has(name):
+				painted[name] = []
+			(painted[name] as Array).append([(t as Transform3D).origin, hgt])
+		_multimesh(src[0], null, arr).add_to_group("drzewa_3d")
+	for name in painted:
+		_cards(name, painted[name], 1.0)
 
 
 ## siatka wariantu z pliku Poly Haven i przesunięcie, które stawia ją na środku podstawy
