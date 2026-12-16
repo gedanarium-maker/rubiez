@@ -40,6 +40,12 @@ Każde trafienie wybiera strefę ciała (głowa, tułów, ręka, noga), a każda
 
 Mroczny realizm z nutą malowanej ilustracji: zdjęciowe tekstury i modele CC0 (Poly Haven, lista w `assets/CREDITS.md`), budynki składane w kodzie według prawdziwej konstrukcji (chałupa zrębowa kryta strzechą, kurna, bez komina), światło PBR z cieniami kontaktowymi i mgłą, a na wierzchu filtr malarski i delikatny kontur tuszem.
 
+## Tryb iluminacji (eksperyment)
+
+![Iluminacja](docs/iluminacja.png)
+
+Klawisz F2 przełącza obraz na stylizację średniowiecznej miniatury z rękopisu: płaskie plamy barw z palety pigmentów iluminatorów (cynober, ultramaryna, grynszpan, ochra, siena, umbra), światło bez cieni rzucanych, kontur atramentem, pergamin i złocona rama. Od startu: `-- --styl=iluminacja`. Filtr jest w `shaders/illumination.gdshader`.
+
 ## Postać
 
 ![Postać i animacje](docs/postac-animacje.png)

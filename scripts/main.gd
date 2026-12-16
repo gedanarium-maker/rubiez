@@ -22,6 +22,8 @@ var rng := RandomNumberGenerator.new()
 var noise := FastNoiseLite.new()
 var road_mask: Image
 var village: Village
+var _env: Environment
+var _sun: DirectionalLight3D
 
 
 func _ready() -> void:
@@ -370,6 +372,7 @@ func _build_environment() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 0.92
 	env.adjustment_contrast = 1.08
+	_env = env
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -383,6 +386,25 @@ func _build_environment() -> void:
 	sun.light_volumetric_fog_energy = 0.6
 	sun.rotation_degrees = Vector3(-34, 70, 0)
 	add_child(sun)
+	_sun = sun
+
+
+## Iluminacja nie zna cieni rzucanych ani światła pory dnia: płaskie, równe oświetlenie,
+## żeby filtr dostał czyste barwy przedmiotów. Styl malarski wraca do zachodu słońca.
+func _set_lighting(illum: bool) -> void:
+	_env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if illum else Environment.TONE_MAPPER_AGX
+	_env.tonemap_exposure = 1.0 if illum else 1.15
+	_env.ssao_enabled = not illum
+	_env.ssil_enabled = not illum
+	_env.glow_enabled = not illum
+	_env.volumetric_fog_enabled = not illum
+	_env.adjustment_enabled = not illum
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if illum else Environment.AMBIENT_SOURCE_SKY
+	_env.ambient_light_color = Color(1, 1, 1)
+	_env.ambient_light_energy = 0.75 if illum else 0.9
+	_sun.light_color = Color(1, 1, 1) if illum else Color("ffd9b0")
+	_sun.light_energy = 0.55 if illum else 2.2
+	_sun.shadow_enabled = not illum
 
 
 # --- postać ------------------------------------------------------------------
@@ -442,7 +464,11 @@ func _build_enemy(at: Vector3, title: Array) -> CharacterBody3D:
 # --- efekty ekranowe -----------------------------------------------------------
 
 func _add_post(cam: Camera3D) -> void:
-	for spec in [[PaintShader, 0], [InkShader, 1]]:
+	# styl główny (filtr malarski + tusz) i eksperymentalny "iluminacja" (rękopis z XV w.);
+	# F2 przełącza, --styl=iluminacja włącza od startu
+	var illum := "--styl=iluminacja" in OS.get_cmdline_user_args()
+	for spec in [[PaintShader, 0, "styl_malarski"], [InkShader, 1, "styl_malarski"],
+			[preload("res://shaders/illumination.gdshader"), 0, "styl_iluminacja"]]:
 		var quad := QuadMesh.new()
 		quad.size = Vector2(2, 2)
 		var mat := ShaderMaterial.new()
@@ -453,7 +479,18 @@ func _add_post(cam: Camera3D) -> void:
 		mi.material_override = mat
 		mi.extra_cull_margin = 16384.0
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_to_group(spec[2])
+		mi.visible = (spec[2] == "styl_iluminacja") == illum
 		cam.add_child(mi)
+	_set_lighting(illum)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F2:
+		for g in ["styl_malarski", "styl_iluminacja"]:
+			for n in get_tree().get_nodes_in_group(g):
+				n.visible = not n.visible
+		_set_lighting(_env.tonemap_mode == Environment.TONE_MAPPER_AGX)
 
 
 # --- zrzut ekranu do testów: godot --path . -- --screenshot=plik.png -------
