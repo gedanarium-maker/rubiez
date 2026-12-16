@@ -405,6 +405,7 @@ func _set_lighting(illum: bool) -> void:
 	_sun.light_color = Color(1, 1, 1) if illum else Color("ffd9b0")
 	_sun.light_energy = 0.55 if illum else 2.2
 	_sun.shadow_enabled = not illum
+	RenderingServer.global_shader_parameter_set("illum_mode", 1.0 if illum else 0.0)
 	for n in get_tree().get_nodes_in_group("drzewa_3d"):
 		n.visible = not illum
 	for n in get_tree().get_nodes_in_group("drzewa_iluminacja"):
@@ -472,7 +473,9 @@ func _add_post(cam: Camera3D) -> void:
 	# F2 przełącza, --styl=iluminacja włącza od startu
 	var illum := "--styl=iluminacja" in OS.get_cmdline_user_args()
 	for spec in [[PaintShader, 0, "styl_malarski"], [InkShader, 1, "styl_malarski"],
-			[preload("res://shaders/illumination.gdshader"), 0, "styl_iluminacja"]]:
+			[preload("res://shaders/illumination.gdshader"), 0, "styl_iluminacja"],
+			[preload("res://shaders/illumination_buildings.gdshader"), 0, "styl_iluminacja"],
+			[preload("res://shaders/illumination_figures.gdshader"), 0, "styl_iluminacja"]]:
 		var quad := QuadMesh.new()
 		quad.size = Vector2(2, 2)
 		var mat := ShaderMaterial.new()

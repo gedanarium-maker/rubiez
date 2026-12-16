@@ -188,8 +188,8 @@ func _wood(tint := Color(0.78, 0.72, 0.64), s := 0.9) -> Material:
 
 ## materiał budynku z prześwitem nad graczem (shaders/building.gdshader)
 var _bmats := {}
-func bmat(tex: String, s: float, tint := Color(1, 1, 1), normal := 1.0) -> ShaderMaterial:
-	var key := "%s|%s|%s|%s" % [tex, s, tint, normal]
+func bmat(tex: String, s: float, tint := Color(1, 1, 1), normal := 1.0, roof := false) -> ShaderMaterial:
+	var key := "%s|%s|%s|%s|%s" % [tex, s, tint, normal, roof]
 	if _bmats.has(key):
 		return _bmats[key]
 	var sm := ShaderMaterial.new()
@@ -200,6 +200,17 @@ func bmat(tex: String, s: float, tint := Color(1, 1, 1), normal := 1.0) -> Shade
 	sm.set_shader_parameter("tint", tint)
 	sm.set_shader_parameter("scale", s)
 	sm.set_shader_parameter("normal_strength", normal)
+	# odpowiednik malowany (tryb iluminacji)
+	var ilu := {"medieval_wood": ["ilu_drewno", 0.45], "dark_wooden_planks": ["ilu_deski", 0.55],
+		"thatch_roof_angled": ["ilu_strzecha", 0.5], "rustic_stone_wall": ["ilu_kamien", 0.6]}
+	var pick: Array = ilu.get(tex, ["ilu_drewno", 0.45])
+	if roof and tex == "dark_wooden_planks":
+		pick = ["ilu_gont", 0.7]
+	sm.set_shader_parameter("ilu_tex", load("res://assets/textures/iluminacja/%s.png" % pick[0]))
+	sm.set_shader_parameter("ilu_scale", pick[1])
+	sm.set_shader_parameter("mapping", 1 if roof else 0)
+	var dark := tint.get_luminance() < 0.3
+	sm.set_shader_parameter("ilu_tint", tint * 1.2 if dark else Color(1, 1, 1))
 	_bmats[key] = sm
 	return sm
 
@@ -263,12 +274,12 @@ func log_building(at: Vector2, yaw: float, w: float, d: float, layers: int, roof
 
 
 func thatch(tint := Color(1.2, 1.02, 0.78)) -> Material:
-	return bmat("thatch_roof_angled", 1.6, tint, 2.2)
+	return bmat("thatch_roof_angled", 1.6, tint, 2.2, true)
 
 
 func shingles() -> Material:
 	# gont: dachówki z łupanego drewna, szarzejące z wiekiem
-	return bmat("dark_wooden_planks", 1.6, Color(0.62, 0.6, 0.58), 1.5)
+	return bmat("dark_wooden_planks", 1.6, Color(0.62, 0.6, 0.58), 1.5, true)
 
 
 func barn(at: Vector2, yaw: float, w := 7.0, d := 5.0) -> void:
@@ -611,11 +622,15 @@ func _build_pond() -> void:
 	# staw jest przeszkodą: nie wchodzimy do wody
 	m.solid(Vector3(POND_R.x * 1.5, 2.0, POND_R.y * 1.5), Vector3(POND.x, 0.0, POND.y))
 	_block(POND, POND_R * 2.3)
-	# trzcina na brzegu
+	# trzcina na brzegu (w iluminacji malowane kępy)
+	var reeds: Array = []
 	for i in 26:
 		var a := rng.randf() * TAU
 		var p := POND + Vector2(cos(a) * POND_R.x, sin(a) * POND_R.y) * rng.randf_range(0.95, 1.12)
-		m.prop("grass_medium_01", rng.randi(), Vector3(p.x, 0, p.y), rng.randf() * 360.0, rng.randf_range(2.2, 3.0))
+		var reed: Node3D = m.prop("grass_medium_01", rng.randi(), Vector3(p.x, 0, p.y), rng.randf() * 360.0, rng.randf_range(2.2, 3.0))
+		reed.add_to_group("drzewa_3d")
+		reeds.append([_at(p), rng.randf_range(0.9, 1.3)])
+	_cards("trawa_%d" % rng.randi_range(0, 2), reeds, 1.0)
 
 
 func _build_fields() -> void:

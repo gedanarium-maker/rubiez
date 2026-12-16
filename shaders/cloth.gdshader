@@ -1,5 +1,6 @@
 // Tkanina na postaci: tekstura z UV siatki, opcjonalne pikowanie (przeszywanica).
 shader_type spatial;
+stencil_mode write, compare_always, 2;  // dla filtra iluminacji: to jest postać
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;

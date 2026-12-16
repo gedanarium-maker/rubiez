@@ -23,3 +23,8 @@ player_pos={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
+
+illum_mode={
+"type": "float",
+"value": 0.0
+}

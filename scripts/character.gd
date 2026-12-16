@@ -24,8 +24,16 @@ func _ready() -> void:
 		for s in m.mesh.get_surface_count():
 			var name := m.mesh.surface_get_material(s).resource_name
 			var mat := _material(name)
-			if mat:
-				m.set_surface_override_material(s, mat)
+			if mat == null:
+				mat = m.mesh.surface_get_material(s).duplicate()
+			if mat is BaseMaterial3D:
+				# znacznik w buforze szablonu: filtr iluminacji rozpozna postać i nie rozmyje jej
+				var b := mat as BaseMaterial3D
+				b.stencil_mode = BaseMaterial3D.STENCIL_MODE_CUSTOM
+				b.stencil_flags = BaseMaterial3D.STENCIL_FLAG_WRITE
+				b.stencil_compare = BaseMaterial3D.STENCIL_COMPARE_ALWAYS
+				b.stencil_reference = 2
+			m.set_surface_override_material(s, mat)
 	anim = model.find_child("AnimationPlayer", true, false)
 	for a in ["idle", "walk", "run"]:
 		anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR

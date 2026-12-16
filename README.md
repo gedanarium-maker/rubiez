@@ -44,7 +44,7 @@ Mroczny realizm z nutą malowanej ilustracji: zdjęciowe tekstury i modele CC0 (
 
 ![Iluminacja](docs/iluminacja.png)
 
-Klawisz F2 przełącza obraz na stylizację średniowiecznej miniatury z rękopisu: płaskie plamy barw z palety pigmentów iluminatorów (cynober, ultramaryna, grynszpan, ochra, siena, umbra), światło bez cieni rzucanych, kontur atramentem, pergamin i złocona rama. Od startu: `-- --styl=iluminacja`. Filtr jest w `shaders/illumination.gdshader`. W tym trybie drzewa i rośliny łąki są malowane jak na miniaturach (liście z konturem, kwitnące ziela): to płaskie karty zwrócone do kamery, rysowane po filtrze, żeby zachować każdy szczegół. Obrazki tworzy własny skrypt `python tools/paint_trees.py assets/textures/iluminacja`.
+Klawisz F2 przełącza obraz na stylizację średniowiecznej miniatury z rękopisu: płaskie plamy barw z palety pigmentów iluminatorów (cynober, ultramaryna, grynszpan, ochra, siena, umbra), światło bez cieni rzucanych, kontur atramentem, pergamin i złocona rama. Od startu: `-- --styl=iluminacja`. Filtr jest w `shaders/illumination.gdshader`. W tym trybie drzewa i rośliny łąki są malowane jak na miniaturach (liście z konturem, kwitnące ziela): to płaskie karty zwrócone do kamery, rysowane po filtrze, żeby zachować każdy szczegół. Obrazki tworzy własny skrypt `python tools/paint_trees.py assets/textures/iluminacja`. Budynki dostają w tym trybie malowane tekstury (strzecha, gont, drewno, deski, kamienie polne) z `python tools/paint_textures.py assets/textures/iluminacja`; budynki i postacie oznaczają się w buforze szablonu (stencil), więc filtr ich nie rozmywa, tylko obwodzi atramentem każdy bal i krawędź.
 
 ![Drzewa iluminacji](docs/iluminacja-drzewa.png)
 
