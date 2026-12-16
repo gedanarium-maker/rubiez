@@ -1,4 +1,11 @@
 ; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
 config_version=5
 
 [application]
@@ -23,7 +30,6 @@ player_pos={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
-
 illum_mode={
 "type": "float",
 "value": 0.0

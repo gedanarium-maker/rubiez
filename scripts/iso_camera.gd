@@ -33,6 +33,6 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			size = max(7.0, size - 1.0)
+			size = max(5.0, size - 1.0)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			size = min(24.0, size + 1.0)

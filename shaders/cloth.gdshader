@@ -1,4 +1,5 @@
 // Tkanina na postaci: tekstura z UV siatki, opcjonalne pikowanie (przeszywanica).
+// W trybie iluminacji: malowana tekstura postaci (tools/paint_figures.py), wspólna mapa UV ciała.
 shader_type spatial;
 stencil_mode write, compare_always, 2;  // dla filtra iluminacji: to jest postać
 
@@ -10,8 +11,21 @@ uniform float uv_scale = 6.0;
 uniform float quilt_lines = 0.0;  // liczba szwów pikowania na szerokość UV, 0 = brak
 uniform float dirt = 0.25;
 uniform float rivets = 0.0;  // gęstość nitów brygantyny na szerokość UV, 0 = brak
+// iluminacja: malowany atlas; alfa mówi, czy ta warstwa stroju tu jest (brzegi dekoltu, pach, poł)
+uniform sampler2D ilu_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable, hint_default_white;
+uniform float ilu_cut = 0.0;  // 0,75 brygantyna, 0,25 przeszywanica, 0 reszta
+global uniform float illum_mode;
 
 void fragment() {
+	if (illum_mode > 0.5) {
+		vec4 p = texture(ilu_tex, UV);
+		if (p.a < ilu_cut) {
+			discard;
+		}
+		ALBEDO = p.rgb;
+		ROUGHNESS = 1.0;
+		SPECULAR = 0.0;
+	} else {
 	vec2 uv = UV * uv_scale;
 	vec3 col = texture(albedo_tex, uv).rgb * tint.rgb;
 	float r = texture(rough_tex, uv).r;
@@ -44,4 +58,5 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = clamp(r + 0.15, 0.0, 1.0);
 	NORMAL_MAP = n;
+	}
 }

@@ -2,3 +2,8 @@
 *.import
 export_presets.cfg
 *.tmp
+
+# malowane atlasy postaci: VRAM BPTC z mipmapami (ustawienia importu muszą jechać z repo)
+!assets/textures/iluminacja/postac_*.webp.import
+!assets/textures/iluminacja/pas_*.webp.import
+__pycache__/

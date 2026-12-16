@@ -7,8 +7,6 @@ z epoki i uzbrojenie, nagrywa animacje i eksportuje plik .glb do gry.
 Uruchomienie (Blender jako moduł Pythona, pakiet "bpy"):
     python tools/build_character.py <katalog_danych_mpfb> <plik_wyjściowy.glb>
 """
-import gzip
-import json
 import math
 import os
 import sys
@@ -24,64 +22,15 @@ MOCAP = sys.argv[3] if len(sys.argv) > 3 else ""
 HELM = sys.argv[4] if len(sys.argv) > 4 else "kapalin"
 
 
-# --- wczytanie danych -----------------------------------------------------
+# --- wczytanie danych (wspólne z malowaniem tekstur: tools/mh_body.py) -------
 
-def load_obj(path):
-    verts, faces, groups = [], [], {}
-    group = None
-    with open(path) as f:
-        for line in f:
-            if line.startswith("v "):
-                x, y, z = map(float, line.split()[1:4])
-                verts.append([x, y, z])
-            elif line.startswith("g "):
-                group = line.split()[1]
-            elif line.startswith("f "):
-                idx = [int(p.split("/")[0]) - 1 for p in line.split()[1:]]
-                faces.append(idx)
-                groups.setdefault(group, []).append(len(faces) - 1)
-    return verts, faces, groups
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mh_body import Body  # noqa: E402
 
-
-def load_uvs(path):
-    uvs, face_uvs = [], []
-    with open(path) as f:
-        for line in f:
-            if line.startswith("vt "):
-                uvs.append(tuple(map(float, line.split()[1:3])))
-            elif line.startswith("f "):
-                parts = line.split()[1:]
-                face_uvs.append([int(p.split("/")[1]) - 1 if "/" in p and p.split("/")[1] else None for p in parts])
-    return uvs, face_uvs
-
-
-def apply_target(verts, name, weight):
-    path = os.path.join(DATA, "targets", name)
-    with gzip.open(path, "rt") as f:
-        for line in f:
-            p = line.split()
-            if len(p) == 4:
-                i = int(p[0])
-                verts[i][0] += float(p[1]) * weight
-                verts[i][1] += float(p[2]) * weight
-                verts[i][2] += float(p[3]) * weight
-
-
-verts, faces, groups = load_obj(os.path.join(DATA, "3dobjs", "base.obj"))
-uvs, face_uvs = load_uvs(os.path.join(DATA, "3dobjs", "base.obj"))
-
-# mężczyzna ok. 25 lat, krępy, wyrobiony fizycznie (praca w polu, służba zbrojna)
-apply_target(verts, "macrodetails/caucasian-male-young.target.gz", 1.0)
-apply_target(verts, "macrodetails/universal-male-young-averagemuscle-averageweight.target.gz", 0.6)
-apply_target(verts, "macrodetails/universal-male-young-maxmuscle-averageweight.target.gz", 0.4)
-
-
-def to_blender(v):
-    # MakeHuman: Y w górę, Z do przodu; Blender: Z w górę, -Y do przodu
-    return Vector((v[0] * SCALE, -v[2] * SCALE, v[1] * SCALE))
-
-
-bverts = [to_blender(v) for v in verts]
+B = Body(DATA)
+faces, groups, uvs, face_uvs = B.faces, B.groups, B.uvs, B.face_uvs
+bverts = [Vector(c) for c in B.co]
+GARMENTS = B.garments()
 
 
 def group_center(name):
@@ -142,8 +91,8 @@ body, body_ids = build_mesh("Body", groups["body"])
 
 # --- szkielet ------------------------------------------------------------------
 
-rig = json.load(open(os.path.join(DATA, "rigs", "standard", "rig.game_engine.json")))
-weights = json.load(open(os.path.join(DATA, "rigs", "standard", "weights.game_engine.json")))["weights"]
+rig = B.rig
+weights = B.weights
 
 arm_data = bpy.data.armatures.new("Skeleton")
 arm = bpy.data.objects.new("Skeleton", arm_data)
@@ -188,39 +137,12 @@ def select_only(ob):
 
 # --- strój z epoki -------------------------------------------------------------
 
-weight_index = {}
-for bone, pairs in weights.items():
-    for vi, w in pairs:
-        weight_index.setdefault(vi, {})[bone] = w
-
-
-def region(bones, zmin=-9.0, zmax=9.0, thresh=0.35):
-    """Ściany ciała, których wierzchołki należą głównie do danych kości."""
-    sel = []
-    for fi in groups["body"]:
-        ok = True
-        for vi in faces[fi]:
-            ws = weight_index.get(vi, {})
-            if sum(ws.get(b, 0.0) for b in bones) < thresh or not (zmin <= bverts[vi].z <= zmax):
-                ok = False
-                break
-        if ok:
-            sel.append(fi)
-    return sel
-
-
 ground = joint_pos(rig["Root"]["head"]).z
 knee = joint_pos(rig["calf_l"]["head"]).z
 ankle = joint_pos(rig["foot_l"]["head"]).z
-torso_bones = ["pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "neck_01",
-               "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r"]
-wrist = joint_pos(rig["hand_l"]["head"])
-mid_thigh = knee + 0.09
 
 # przeszywanica (pikowany kaftan) od szyi do połowy uda, z rękawami do nadgarstka
-gamb_faces = [fi for fi in region(torso_bones, zmin=mid_thigh)
-              if not any(weight_index.get(vi, {}).get("neck_01", 0) > 0.5 for vi in faces[fi])]
-gambeson, gu = build_mesh("Gambeson", gamb_faces, offset=0.034, normals=normals)
+gambeson, gu = build_mesh("Gambeson", GARMENTS["gambeson"], offset=0.034, normals=normals)
 # wygładzenie: kaftan nie oblepia mięśni, poniżej pasa poły lekko się rozchodzą
 waist = joint_pos(rig["pelvis"]["head"]).z + 0.06
 for v in gambeson.data.vertices:
@@ -239,10 +161,7 @@ bpy.ops.object.modifier_apply(modifier="Smooth")
 skin(gambeson, gu)
 # brygantyna: kaftan z żelaznych płytek nitowanych pod suknem, na tułowiu bez rękawów,
 # od bioder do podstawy szyi (typowa dla piechoty zaciężnej ok. 1460)
-brig_bones = ["pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"]
-brig_faces = [fi for fi in region(brig_bones, zmin=waist - 0.11, thresh=0.5)
-              if not any(weight_index.get(vi, {}).get("neck_01", 0) > 0.25 for vi in faces[fi])]
-brig, bu = build_mesh("Brigandine", brig_faces, offset=0.052, normals=normals)
+brig, bu = build_mesh("Brigandine", GARMENTS["brigandine"], offset=0.052, normals=normals)
 for v in brig.data.vertices:
     # sztywna, beczkowata sylwetka: spłaszczamy wcięcie w talii
     if v.co.z < waist + 0.15:
@@ -256,17 +175,13 @@ sm.iterations = 16
 bpy.ops.object.modifier_apply(modifier="Smooth")
 skin(brig, bu)
 # nogawice (wełniane, obcisłe) od pasa do kostek
-hose, hu = build_mesh("Hose", region(["pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r"], zmax=joint_pos(rig["pelvis"]["head"]).z + 0.05), offset=0.006, normals=normals)
+hose, hu = build_mesh("Hose", GARMENTS["hose"], offset=0.006, normals=normals)
 skin(hose, hu)
 # trzewiki ze skóry
-shoes, su = build_mesh("Shoes", region(["foot_l", "foot_r", "ball_l", "ball_r", "calf_l", "calf_r"], zmax=ankle + 0.07, thresh=0.3), offset=0.012, normals=normals)
+shoes, su = build_mesh("Shoes", GARMENTS["shoes"], offset=0.012, normals=normals)
 skin(shoes, su)
 # włosy (czapka włosów z pomocniczej siatki) i oczy
-eye_z = group_center("joint-l-eye").z
-head_y = joint_pos(rig["head"]["head"]).y
-hair_faces = [fi for fi in groups["helper-hair"]
-              if all(bverts[i].z > eye_z + 0.035 or (bverts[i].y > head_y + 0.02 and bverts[i].z > eye_z - 0.06) for i in faces[fi])]
-hair, hau = build_mesh("Hair", hair_faces, offset=0.002, normals=normals)
+hair, hau = build_mesh("Hair", B.hair_faces(), offset=0.002, normals=normals)
 skin(hair, hau)
 eyes_faces = groups["helper-l-eye"] + groups["helper-r-eye"]
 eyes, eu = build_mesh("Eyes", eyes_faces)
@@ -335,6 +250,18 @@ def build_salada():
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.delete(type="VERT")
     bpy.ops.object.mode_set(mode="OBJECT")
+    # brzeg po wycięciu jest schodkowy: dosuwamy wierzchołki brzegowe na krzywą cięcia
+    count = {}
+    for e in h.data.edges:
+        count[e.key] = 0
+    for p in h.data.polygons:
+        for k in p.edge_keys:
+            count[k] += 1
+    rim = {i for k, c in count.items() if c == 1 for i in k}
+    for i in rim:
+        v = h.data.vertices[i]
+        back = max(0.0, v.co.y) / 0.122
+        v.co.z = -0.02 - 0.09 * back ** 1.5
     for v in h.data.vertices:
         back = max(0.0, v.co.y) / 0.122
         if v.co.z < 0.0:
@@ -352,7 +279,146 @@ def build_salada():
 
 
 helmet = build_salada() if HELM == "salada" else _kapalin()
+# druga mapa UV hełmu: kąt wokół głowy (0 z przodu) i wysokość względem środka głowy;
+# gra maluje po niej nity, grzbiet i obrzeże, które nie pływają przy ruchu głowy
+select_only(helmet)
+bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+uv2 = helmet.data.uv_layers.new(name="UV2")
+for loop in helmet.data.loops:
+    co = helmet.data.vertices[loop.vertex_index].co - head_c
+    uv2.data[loop.index].uv = (math.atan2(co.x, -co.y) / math.tau + 0.5, co.z)
 attach(helmet, "head")
+
+
+# --- pas z kaletką i bronią boczną ---------------------------------------------
+# Pas biodrowy na dolnym brzegu brygantyny. Przekrój bioder z siatki ciała, pierścień
+# odsunięty nad brygantynę; własne UV: u wokół (przód w u = 0,5), v w poprzek.
+
+BELT_Z = B.levels()["belt"]
+SEG = 72
+
+
+def belt_profile():
+    # przekrój z gotowych siatek przeszywanicy i brygantyny (poły rozchodzą się poniżej pasa)
+    import numpy as np
+    pts = np.array([tuple(v.co) for ob in (gambeson, brig) for v in ob.data.vertices])
+    pts = pts[(np.abs(pts[:, 2] - BELT_Z) < 0.03) & (np.abs(pts[:, 0]) < 0.3)]
+    th = np.arctan2(pts[:, 0], -(pts[:, 1] - 0.01))
+    rr = np.hypot(pts[:, 0], pts[:, 1] - 0.01)
+    prof = []
+    for i in range(SEG):
+        a = -math.pi + (i + 0.5) / SEG * math.tau
+        d = np.abs((th - a + math.pi) % math.tau - math.pi)
+        prof.append(rr[d < math.tau / SEG * 1.5].max())
+    prof = np.array(prof)
+    for _ in range(6):
+        prof = 0.25 * np.roll(prof, 1) + 0.5 * prof + 0.25 * np.roll(prof, -1)
+    return prof
+
+
+def belt_point(theta, rad, dz=0.0):
+    # przód (theta = 0) lekko niżej: pas z bronią opada ku przodowi
+    # na biodrach wyżej, żeby zakryć dolny brzeg brygantyny, która tam kończy się wcześniej
+    zc = BELT_Z - 0.012 * max(math.cos(theta), 0.0) + 0.016 * math.sin(theta) ** 2 + dz
+    return Vector((rad * math.sin(theta), -rad * math.cos(theta) + 0.01, zc))
+
+
+prof = belt_profile()
+bv, bf, buv = [], [], []
+H = 0.019
+for i in range(SEG + 1):
+    k = i % SEG
+    a = -math.pi + i / SEG * math.tau
+    r_in = prof[k] + 0.004
+    r_out = r_in + 0.008
+    for rad, dz, v in ((r_in, H, 0.0), (r_out, H, 0.25), (r_out, -H, 0.75), (r_in, -H, 1.0)):
+        bv.append(belt_point(a, rad, dz))
+        buv.append((i / SEG, 1.0 - v))
+for i in range(SEG):
+    for j in range(3):
+        a0 = i * 4 + j
+        bf.append([a0, a0 + 1, a0 + 5, a0 + 4])
+me = bpy.data.meshes.new("Belt")
+me.from_pydata(bv, [], bf)
+uvl = me.uv_layers.new(name="UVMap")
+for poly in me.polygons:
+    for li in poly.loop_indices:
+        uvl.data[li].uv = buv[me.loops[li].vertex_index]
+me.update()
+belt = bpy.data.objects.new("Belt", me)
+bpy.context.collection.objects.link(belt)
+attach(belt, "pelvis")
+
+
+def on_belt(theta, drop, out=0.0):
+    """Punkt pod pasem: kąt wokół bioder, opadanie w dół, odsunięcie na zewnątrz."""
+    k = int(((theta + math.pi) / math.tau) * SEG) % SEG
+    return belt_point(theta, prof[k] + 0.014 + out, -drop)
+
+
+def box_part(name, size, at, yaw, tilt=0.0, bevel=0.0):
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0))
+    ob = bpy.context.active_object
+    ob.name = name
+    ob.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    if bevel:
+        mod = ob.modifiers.new("Bevel", "BEVEL")
+        mod.width = bevel
+        mod.segments = 3
+        bpy.ops.object.modifier_apply(modifier="Bevel")
+    ob.rotation_euler = (tilt, 0.0, yaw)
+    ob.location = at
+    return ob
+
+
+def cyl_part(name, radius, depth, at, rot, verts=12, scale=(1, 1, 1)):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=radius, depth=depth, location=(0, 0, 0))
+    ob = bpy.context.active_object
+    ob.name = name
+    ob.scale = scale
+    bpy.ops.object.transform_apply(scale=True)
+    ob.rotation_euler = rot
+    ob.location = at
+    return ob
+
+
+gear = []  # (obiekt, nazwa materiału)
+# kaletka: skórzany mieszek z klapą, z prawej strony z przodu
+th_p = -0.75
+pouch = box_part("Pouch", (0.11, 0.035, 0.12), on_belt(th_p, 0.065, 0.012), th_p, bevel=0.012)
+flap = box_part("PouchFlap", (0.115, 0.012, 0.055), on_belt(th_p, 0.035, 0.03), th_p, tilt=0.12, bevel=0.005)
+gear += [(pouch, "PouchLeather"), (flap, "PouchLeather")]
+if HELM == "kapalin":
+    # puginał (baselard) z tyłu po prawej: pochwa w dół, rękojeść z poprzeczkami w kształcie H
+    th_d = -2.1
+    top = on_belt(th_d, 0.0, 0.02)
+    tilt = 0.35
+    sheath = cyl_part("Sheath", 0.018, 0.26, top + Vector((0, 0, -0.14)), (0, tilt, th_d), verts=8, scale=(1.0, 0.45, 1))
+    grip = cyl_part("DaggerGrip", 0.012, 0.08, top + Vector((0, 0, 0.04)), (0, tilt, th_d), verts=8)
+    g1 = box_part("DaggerGuard", (0.07, 0.016, 0.014), top + Vector((0, 0, 0.0)), th_d + math.pi / 2)
+    g2 = box_part("DaggerPommel", (0.06, 0.016, 0.014), top + Vector((0, 0, 0.085)), th_d + math.pi / 2)
+    gear += [(sheath, "SheathLeather"), (grip, "Ash"), (g1, "Iron"), (g2, "Iron")]
+else:
+    # tasak (długi nóż bojowy) na lewym biodrze, pochwa odchylona w tył
+    th_t = 1.75
+    top = on_belt(th_t, 0.0, 0.02)
+    from mathutils import Euler
+    rot = Euler((0.55, 0.0, th_t), "XYZ")
+    down = rot.to_matrix() @ Vector((0, 0, -1))
+    scab = cyl_part("Scabbard", 0.026, 0.62, top + down * 0.33, rot, verts=8, scale=(1.0, 0.32, 1))
+    grip = cyl_part("MesserGrip", 0.013, 0.11, top - down * 0.07, rot, verts=8)
+    guard = box_part("MesserGuard", (0.11, 0.014, 0.012), top - down * 0.005, th_t + math.pi / 2)
+    guard.rotation_euler = (0.55, 0.0, th_t)
+    pom = box_part("MesserPommel", (0.035, 0.018, 0.022), top - down * 0.13, th_t)
+    pom.rotation_euler = (0.55, 0.0, th_t)
+    gear += [(scab, "SheathLeather"), (grip, "Ash"), (guard, "Iron"), (pom, "Iron")]
+for ob, _ in gear:
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.shade_flat()
+    attach(ob, "pelvis")
 
 # --- materiały (właściwe ustawienia nadaje gra, tu tylko nazwy i kolory bazowe) ---
 
@@ -370,7 +436,15 @@ for ob, m in [(body, mat("Skin", (0.62, 0.45, 0.36), 0.55)), (gambeson, mat("Gam
               (brig, mat("Brigandine", (0.35, 0.1, 0.08), 0.8)),
               (hose, mat("Hose", (0.24, 0.2, 0.16), 0.95)), (shoes, mat("Leather", (0.2, 0.13, 0.08), 0.7)),
               (hair, mat("Hair", (0.12, 0.08, 0.05), 0.85)), (eyes, mat("Eyes", (0.9, 0.88, 0.85), 0.3)),
-              (helmet, mat("Iron", (0.5, 0.5, 0.52), 0.45, 0.9))]:
+              (helmet, mat("Helmet", (0.5, 0.5, 0.52), 0.45, 0.9)), (belt, mat("Belt", (0.3, 0.18, 0.1), 0.7))]:
+    ob.data.materials.append(m)
+gear_mats = {"PouchLeather": mat("PouchLeather", (0.28, 0.17, 0.09), 0.7), "SheathLeather": mat("SheathLeather", (0.12, 0.08, 0.05), 0.6),
+             "Ash": None, "Iron": None}
+for ob, name in gear:
+    m = gear_mats.get(name) or bpy.data.materials.get(name)
+    if m is None:
+        m = mat(name, (0.45, 0.33, 0.2), 0.7) if name == "Ash" else mat(name, (0.5, 0.5, 0.52), 0.45, 0.9)
+        gear_mats[name] = m
     ob.data.materials.append(m)
 
 
@@ -514,7 +588,7 @@ for o in (shaft, tip):
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     o.data.transform(delta.inverted())
     attach(o, "hand_r")
-shaft.data.materials.append(mat("Ash", (0.45, 0.33, 0.2), 0.7))
+shaft.data.materials.append(bpy.data.materials.get("Ash") or mat("Ash", (0.45, 0.33, 0.2), 0.7))
 tip.data.materials.append(mat("Steel", (0.6, 0.6, 0.62), 0.35, 1.0))
 arm.animation_data_clear()
 bpy.context.view_layer.objects.active = arm

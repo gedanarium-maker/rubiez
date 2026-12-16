@@ -48,6 +48,12 @@ Klawisz F2 przełącza obraz na stylizację średniowiecznej miniatury z rękopi
 
 ![Drzewa iluminacji](docs/iluminacja-drzewa.png)
 
+### Postacie w iluminacji
+
+![Postacie w iluminacji](docs/postacie-iluminacja.png)
+
+W trybie iluminacji postacie mają własne, ręcznie zaprojektowane tekstury malowane kreską (jedna mapa 4096 px na stronnictwo, wspólna dla twarzy, dłoni i całego stroju). Generator `python tools/paint_figures.py tools/mh_data assets/textures/iluminacja` wypala położenie każdego punktu ciała w 3D i maluje według anatomii: szwy pikowania przeszywanicy wzdłuż rąk i poł, trójki cynowanych (u zaciężnych zakonu mosiężnych) nitów brygantyny i lamy na brzuchu, rzemienie z klamrami na rozcięciu, obszycie skórą, szew z tyłu nogawic, rzemień z klamrą przy trzewikach, brwi, powieki, nos i usta, zarost albo brodę. Gdańszczanin nosi nogawice dwudzielne w barwach miasta (czerwień i biel), czeski zaciężny zgrzebne zielone z łatą na kolanie. Model dostał pas biodrowy z mosiężną klamrą, kaletkę, puginał (Gdańsk) albo tasak (zakon); hełmy mają malowany grzbiet, wieniec nitów i zawinięte rondo. Czyste brzegi dekoltu, pach i poł wycina kanał alfa tekstury. Kółkiem myszy można teraz przybliżyć kamerę bardziej niż dotąd.
+
 ## Postać
 
 ![Postać i animacje](docs/postac-animacje.png)
